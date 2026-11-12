@@ -582,7 +582,7 @@ Two command-line user arguments (after Godot's `--` separator) override these pe
 
 Each instance needs its own port. A second instance on a port already taken logs `failed to listen on port` and stays unreachable, while a client connecting to that port reaches the first instance; `instance_id` is how a client can tell.
 
-`GodotLauncher` in `tools/assistant_test.py` passes both: its `port` defaults to 29071, and `port=0` picks a free one (read back as `launcher.port`). After connecting, `check_instance()` verifies the echo. Its launched Godot also dies with the Python process that started it, even one killed outright (Windows), so an aborted script leaves no instance holding a port. And it is held to one logical processor of each core (Windows), since Windows can otherwise put the busy threads of instances run at once two to a core, each running slower than it would alone; `one_per_core=False` leaves it where the OS puts it.
+`GodotLauncher` in `tools/assistant_test.py` passes both: its `port` defaults to 29071, and `port=0` picks a free one (read back as `launcher.port`). After connecting, `check_instance()` verifies the echo. Its launched Godot also dies with the Python process that started it, even one killed outright (Windows), so an aborted script leaves no instance holding a port.
 
 ### 7.4 Project-supplied readiness predicate
 
@@ -670,7 +670,7 @@ python tools/assistant_test.py --skip-save      # skip the save/load cycle
 python tools/assistant_test.py --skip-hover     # skip the mouse-hover test
 ```
 
-`--project` names the project directory (default: the current directory) and `--host` the server host. `--launch` runs the build `tools/godot_executable.py` chooses for the project (§9.1), or the one `--godot` names, and starts it on a free port (unless `--port` is given), so several runs can go at once. The launched Godot does not outlive the script, even if the script is killed, and is held to one logical processor of each core (Windows). It also reports any object or resource leaks Godot prints at quit, and fails the run if there are any.
+`--project` names the project directory (default: the current directory) and `--host` the server host. `--launch` runs the build `tools/godot_executable.py` chooses for the project (§9.1), or the one `--godot` names, and starts it on a free port (unless `--port` is given), so several runs can go at once. The launched Godot does not outlive the script, even if the script is killed. It also reports any object or resource leaks Godot prints at quit, and fails the run if there are any.
 
 The script skips a step whose object or member the project doesn't declare. Exit code is 0 on success, 1 on failure. Its `AssistantClient` has `describe()`, `get()`, `invoke()` (a `call`) and `batch()` helpers, raising `AssistantError` on an error response, for client scripts of a project's own.
 

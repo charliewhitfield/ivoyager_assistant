@@ -28,7 +28,6 @@ Under development using Godot 4.7.2.
 * `list_widgets` and `inspect_node` report a secret `LineEdit` (a key) as `secret`, never its text.
 * `press_action`, `warp_mouse`, `list_actions`, `project_to_screen`, `screenshot` and the GUI inspection methods (formerly `GuiInspectionSuite`) are built in, needing only Godot.
 * `tools/assistant_test.py` tests through declared members, batches and widgets, and saves and loads through the Save plugin's `IVSave`.
-* `GodotLauncher` in `tools/assistant_test.py` holds each launched Godot to one logical processor of each core on Windows, which can otherwise put the busy threads of instances run at once two to a core; `one_per_core=False` leaves it unpinned. See SPECIFICATION.md §7.3.
 
 ### Removed
 * [API breaking] Suites: `IVAssistantTestSuite`, the `[assistant_test_suites]` config section and the default suites that bound to Core (`StateQuerySuite`, `ControlSuite`, `ViewSuite`, `SettingsSuite`, `CoreTestSuite`, `MouseTargetIdSuite`, `SmallBodiesIdSuite`), with their methods, requirement tokens and error code 4, and `get_project_info`'s `methods` and `gated_out`. A project's own helpers declare automation members instead (SPECIFICATION.md §7.2), and §4.7 maps each removed method to its replacement.
