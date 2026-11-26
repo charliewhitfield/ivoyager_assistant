@@ -365,7 +365,7 @@ Emulates a user hotkey press. Injects the action's `InputEventKey` into Godot's 
 
 **Result:** `{"ok": true, "action": "toggle_pause"}`
 
-Note: camera movement actions (e.g. `camera_up`) are designed for sustained key holds; an instant press and release has negligible effect. `toggle_all_huds` is a toggle, so what it leaves on screen depends on whether the HUDs were already hidden; `IVBodyHUDsState.set_huds_hidden` is deterministic.
+Note: camera movement actions (e.g. `camera_up`) are designed for sustained key holds; an instant press and release has negligible effect. Core's `IVCameraHandler.nudge_camera` makes their moves by an angle. `toggle_all_huds` is a toggle, so what it leaves on screen depends on whether the HUDs were already hidden; `IVBodyHUDsState.set_huds_hidden` is deterministic.
 
 ### 4.6 GUI Inspection
 
@@ -702,6 +702,7 @@ Declaring a member below that surface is a deliberate, marked exception, and its
 | Time | `ui_widgets/time_setter.gd` | `IVTimekeeper.set_time_from_date_clock_elements` / related |
 | Camera zoom | `ui_widgets/focal_length_control.gd` | `IVCamera.set_focal_length` (and `set_field_of_view`) |
 | Camera tracking | `ui_widgets/track_ckbxs.gd` | `IVCamera` move with a tracking flag, through the widget's value interface |
+| Camera keys (held) | `program/camera_handler.gd` (`IVCameraHandler`, the keys' handler) | `IVCameraHandler.nudge_camera`, a key's move by an angle or a share of the distance, through the same camera input |
 | Camera (low-level) | — (no GUI widget hand-supplies a `view_position`) | `IVCameraHandler.move_to` / `move_to_by_name` — **below the view layer, a marked exception** |
 | Hide all HUDs | `ui_widgets/hide_huds_button.gd` (`IVHideHUDsButton`) | `IVBodyHUDsState.set_huds_hidden` |
 | HUD visibility by class | `ui_widgets/huds_checkbox.gd` (`IVHUDsCheckBox`) | `IVBodyHUDsState` `set_name_visibility` / `set_symbol_visibility` / `set_orbit_visibility`; `IVSBGHUDsState` `set_visible_symbols_groups` / `set_visible_orbits_groups` |
@@ -893,7 +894,7 @@ An entry is either:
 
 ### 12.3 What a project offers
 
-The user's members of Core's classes serve every project: selection, views, time, speed, HUDs, settings, widgets. Two of them are written to be read by an assistant and a screen reader alike, in the user's language: `IVSelectionData.get_body_data(body_name)`, a body's data as the GUI's data panel shows it, selected or not; and `IVViewManager.get_view_description()`, what the user sees now (the selection, where the camera is and looks, the horizon, where each body in view lies and how it is lit, the Sun, the date, time and speed), which `IVViewManager.get_view_framing()` returns as data. Core declares what its GUI does and shows; a tool that only an assistant needs is the project's, a class declaring user methods like any other (§7.2). The Planetarium's `BodyFinder.find_bodies` turns the words a user says ("Ganymede") into the body key the other tools take (`"MOON_GANYMEDE"`), and its `ExternalLinks.open_link` opens a page the GUI links to, as a click does; Core's `IVWikiManager.open_page` opens a body's Wikipedia page.
+The user's members of Core's classes serve every project: selection, views, time, speed, HUDs, settings, widgets. Two of them are written to be read by an assistant and a screen reader alike, in the user's language: `IVSelectionData.get_body_data(body_name)`, a body's data as the GUI's data panel shows it, selected or not; and `IVViewManager.get_view_description()`, what the user sees where the camera comes to rest, so a move begun in the same frame counts (the selection, where the camera is and looks, the horizon, where each body in view lies and how it is lit, the Sun, the date, time and speed), which `IVViewManager.get_view_framing()` returns as data. `IVCameraHandler.nudge_camera` makes a camera key's move by an angle or a share of the distance: a step the user can see, where one press of the key barely moves the camera. Core declares what its GUI does and shows; a tool that only an assistant needs is the project's, a class declaring user methods like any other (§7.2). The Planetarium's `BodyFinder.find_bodies` turns the words a user says ("Ganymede") into the body key the other tools take (`"MOON_GANYMEDE"`), and its `ExternalLinks.open_link` opens a page the GUI links to, as a click does; Core's `IVWikiManager.open_page` opens a body's Wikipedia page.
 
 ### 12.4 Connections and the setup wizard
 
