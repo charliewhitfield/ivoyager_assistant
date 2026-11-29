@@ -2,12 +2,7 @@
 
 Provides interface for AI operation of an app to facilitate 1) tests during AI-assisted development and 2) an in-app AI chat assistant that can drive the app, e.g., as an accessibility feature.
 
-Both uses go through one interface: what the project's classes declare. The plugin knows Godot, not the project, so a change in Core or in a project needs no change here.
-
-## Requirements
-
-- Godot 4.7
-- The [ivoyager_core](https://github.com/ivoyager/ivoyager_core) plugin, enabled before this one. The runtime needs only Godot; the editor plugin requires Core.
+A Godot Editor plugin, part of the [I, Voyager](https://ivoyager.dev) ecosystem. Both uses go through one interface: what the project's classes declare. The plugin knows Godot, not the project, so it needs no other plugin, and a change in a project needs no change here. Examples in the docs come from I, Voyager's [Core plugin](https://github.com/ivoyager/ivoyager_core).
 
 ## Installation
 
@@ -47,7 +42,7 @@ In a debug build, the server listens for newline-delimited JSON-RPC on `127.0.0.
 {"id": 1, "method": "call", "params": {"object": "SelectionManager", "method": "select_by_name", "args": {"name": "PLANET_MARS"}}}
 ```
 
-`tools/` holds a shell client (`assistant_client.sh`), a Python client and generic test runner (`assistant_test.py`, which can launch Godot itself), and an orbit-accuracy test. To run several instances at once, give each its own port: `-- --assistant-port=<port>`.
+`tools/` holds a shell client (`assistant_client.sh`), a Python client and Godot launcher for a project's own test scripts (`assistant_client.py`), and test runners for I, Voyager projects (`assistant_test.py`, `orbit_accuracy_test.py`). To run several instances at once, give each its own port: `-- --assistant-port=<port>`.
 
 ## The user's assistant
 

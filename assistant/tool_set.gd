@@ -37,8 +37,8 @@ const ERR_UNKNOWN_METHOD := 1
 
 const ADDRESS_SCHEMA := {
 	"anyOf": [{"type": "string"}, {"type": "object"}],
-	"description": "An object's name from describe (\"Timekeeper\"), or {\"class\": ..., <key>: ...}"
-			+ " for one of several ({\"class\": \"IVBody\", \"name\": \"PLANET_MARS\"}). Add"
+	"description": "An object's name from describe (\"GameClock\"), or {\"class\": ..., <key>: ...}"
+			+ " for one of several ({\"class\": \"Ship\", \"name\": \"SHIP_1\"}). Add"
 			+ " \"via\": a property, to reach the object it holds.",
 }
 

@@ -108,7 +108,7 @@ func _ready() -> void:
 			assistant_name)
 	show_api_commands = config.get_value("assistant", "show_api_commands", false)
 	if config.get_value("assistant", "show_api_commands_setting", true):
-		_add_api_commands_setting()
+		_add_api_commands_setting.call_deferred()
 
 
 ## Whether the project enables the assistant.
@@ -209,8 +209,9 @@ func request(method: String, params := {}) -> Variant:
 
 
 # The plugin names no Core class, so it finds IVSettingsManager by its autoload
-# name. Every autoload is ready before Core reads the settings cache, so the
-# default is in time, and before a project's preinitializer asks has_setting().
+# name, which may come after this one. Core reads the settings cache, and a
+# project's preinitializer asks has_setting(), only after its init_delay frames,
+# so a default set at the end of the first frame is in time.
 func _add_api_commands_setting() -> void:
 	_settings_manager = get_node_or_null(^"/root/IVSettingsManager")
 	if !_settings_manager:

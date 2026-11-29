@@ -21,9 +21,10 @@ Under development using Godot 4.7.2.
 * JSON-RPC 2.0 batch requests, answered in order within one frame.
 * `IVAssistantExportPlugin`, which adds declared members' doc comments to every export where the user's assistant is enabled or the TCP server can run, and the text files the config names where their client runs.
 * Built-in method `get_mouse_position`; `screenshot` takes `redraw`, and `project_to_screen` a `node` address with an `offset`.
-* `AssistantClient` in `tools/assistant_test.py` has `describe()`, `get()`, `invoke()` and `batch()`, raising `AssistantError` on an error response.
+* New `tools/assistant_client.py` holds `AssistantClient`, with `describe()`, `get()`, `invoke()` and `batch()`, and `GodotLauncher`, both needing only the protocol, for a project's own scripts; `tools/assistant_test.py` re-exports them.
 
 ### Changed
+* The plugin no longer requires `ivoyager_core`: its editor plugin waits for no other plugin, and `IVAssistant` finds Core's `IVSettingsManager` whichever autoload comes first.
 * [Project breaking] The TCP server's config keys `enabled`, `debug_only`, `port`, `min_ready_delay_frames` and `context_file` moved from `[assistant]` to `[assistant_server]`, and `[assistant] enabled` now turns on the user's assistant. Move an override of any of them to the new section.
 * The server takes its lifecycle signals and quit from an autoload's `AUTOMATION_LIFECYCLE` declaration and refers to no Core class; `get_project_info` reports protocol version 5 and `ready`.
 * `list_widgets` and `inspect_node` report a secret `LineEdit` (a key) as `secret`, never its text.

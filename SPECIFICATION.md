@@ -19,6 +19,8 @@ Goal 2 is under way (`CODING_PLAN.md` Phase 5): `IVAssistant` reaches the app in
 
 The plugin knows Godot, not the project. A project's classes declare what a client may read and call (§11), and the Assistant discovers and dispatches those declarations; so a change in Core or in a project needs no change here.
 
+Examples throughout name the classes of I, Voyager's Core plugin, [ivoyager_core](https://github.com/ivoyager/ivoyager_core), whose declarations are the templates a project follows; links go to its `master` branch.
+
 ## 2. Architecture
 
 ### 2.1 Integration with a project
@@ -478,9 +480,7 @@ Protocol 5 removed the suites that bound to Core classes, which predated §11, a
 
 ## 5. Dependencies
 
-The server, `IVAssistant`, `IVAssistantAutomation` and the built-in tools depend on Godot alone. They find the project's objects through the convention of §11 and never name a project class; the last Core knowledge, the lifecycle signals, is read from `IVStateManager`'s own `AUTOMATION_LIFECYCLE` declaration (§11.6). `IVAssistant` adds its user setting to `IVSettingsManager` where that autoload exists (§7.3), finding it by name.
-
-The editor plugin is the exception: it lists `ivoyager_core` in `REQUIRED_PLUGINS` and registers no autoloads until that plugin is enabled.
+The server, `IVAssistant`, `IVAssistantAutomation` and the built-in tools depend on Godot alone. They find the project's objects through the convention of §11 and never name a project class; the last Core knowledge, the lifecycle signals, is read from `IVStateManager`'s own `AUTOMATION_LIFECYCLE` declaration (§11.6). `IVAssistant` adds its user setting to `IVSettingsManager` where that autoload exists (§7.3), finding it by name at the end of the first frame, so the autoloads may be in either order. The editor plugin requires no other plugin.
 
 ## 6. Threading and Safety
 
@@ -587,7 +587,7 @@ Two command-line user arguments (after Godot's `--` separator) override these pe
 
 Each instance needs its own port. A second instance on a port already taken logs `failed to listen on port` and stays unreachable, while a client connecting to that port reaches the first instance; `instance_id` is how a client can tell.
 
-`GodotLauncher` in `tools/assistant_test.py` passes both: its `port` defaults to 29071, and `port=0` picks a free one (read back as `launcher.port`). After connecting, `check_instance()` verifies the echo. Its launched Godot also dies with the Python process that started it, even one killed outright (Windows), so an aborted script leaves no instance holding a port.
+`GodotLauncher` in `tools/assistant_client.py` passes both: its `port` defaults to 29071, and `port=0` picks a free one (read back as `launcher.port`). After connecting, `check_instance()` verifies the echo. Its launched Godot also dies with the Python process that started it, even one killed outright (Windows), so an aborted script leaves no instance holding a port.
 
 ### 7.4 Project-supplied readiness predicate
 
@@ -606,7 +606,7 @@ The default predicate is trivially `true`, so projects that don't set `ready_pre
 
 ## 8. Cross-Project Compatibility
 
-The plugin is designed as a git submodule usable across any I, Voyager project, and at runtime any Godot project that declares automation members; its editor plugin, though, requires `ivoyager_core` enabled first (§5). Enable the plugin in Project Settings → Plugins — no project-level config changes are needed.
+The plugin is designed as a git submodule usable across any I, Voyager project, and any Godot project that declares automation members. Enable the plugin in Project Settings → Plugins — no project-level config changes are needed.
 
 ### 8.1 Feature Availability
 
@@ -664,7 +664,7 @@ Execute these steps in order:
 
 ### 9.3.1 Automated Test Runner
 
-The file `tools/assistant_test.py` implements the full test sequence above as an automated Python script. It requires Python 3 (stdlib only, no dependencies). Usage:
+The file `tools/assistant_test.py` implements the test sequence above for I, Voyager projects, through Core's declarations. It requires Python 3 (stdlib only, no dependencies). Usage:
 
 ```
 python tools/assistant_test.py                  # game already running on port 29071
@@ -677,7 +677,9 @@ python tools/assistant_test.py --skip-hover     # skip the mouse-hover test
 
 `--project` names the project directory (default: the current directory) and `--host` the server host. `--launch` runs the build `tools/godot_executable.py` chooses for the project (§9.1), or the one `--godot` names, and starts it on a free port (unless `--port` is given), so several runs can go at once. The launched Godot does not outlive the script, even if the script is killed. It also reports any object or resource leaks Godot prints at quit, and fails the run if there are any.
 
-The script skips a step whose object or member the project doesn't declare. Exit code is 0 on success, 1 on failure. Its `AssistantClient` has `describe()`, `get()`, `invoke()` (a `call`) and `batch()` helpers, raising `AssistantError` on an error response, for client scripts of a project's own.
+The script skips a step whose object or member the project doesn't declare. Exit code is 0 on success, 1 on failure.
+
+The client and launcher it uses need only the protocol, and are in `tools/assistant_client.py` for a project's own scripts (`assistant_test.py` re-exports them): `AssistantClient` has `describe()`, `get()`, `invoke()` (a `call`) and `batch()` helpers, raising `AssistantError` on an error response, and `GodotLauncher` starts a project (§7.3).
 
 `tools/orbit_accuracy_test.py` uses the same client and launcher to check body positions against JPL Horizons reference vectors; its module docstring is its specification.
 
@@ -700,21 +702,21 @@ Declaring a member below that surface is a deliberate, marked exception, and its
 
 | Control group | GUI widget script | Declared Core member |
 |---|---|---|
-| Apply named view | `ui_widgets/view_button.gd` (`IVViewButton`) | `IVViewManager.set_table_view` (default views); `IVViewManager.set_view` (user/cached) |
-| Select / navigate body | `ui_widgets/nav_button.gd`, `selection_buttons.gd` | `IVSelectionManager.select_by_name` / navigation methods |
-| Simulation speed | `ui_widgets/speed_buttons.gd` | `IVSpeedManager.change_speed`, `increment_speed`, `decrement_speed` |
-| Pause | `ui_widgets/pause_button.gd` | `IVStateManager.set_user_paused` |
-| Time | `ui_widgets/time_setter.gd` | `IVTimekeeper.set_time_from_date_clock_elements` / related |
-| Camera zoom | `ui_widgets/focal_length_control.gd` | `IVCamera.set_focal_length` (and `set_field_of_view`) |
-| Camera tracking | `ui_widgets/track_ckbxs.gd` | `IVCamera` move with a tracking flag, through the widget's value interface |
-| Camera keys (held) | `program/camera_handler.gd` (`IVCameraHandler`, the keys' handler) | `IVCameraHandler.nudge_camera`, a key's move by an angle or a share of the distance, through the same camera input |
+| Apply named view | [`ui_widgets/view_button.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/view_button.gd) (`IVViewButton`) | `IVViewManager.set_table_view` (default views); `IVViewManager.set_view` (user/cached) |
+| Select / navigate body | [`ui_widgets/nav_button.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/nav_button.gd), [`selection_buttons.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/selection_buttons.gd) | `IVSelectionManager.select_by_name` / navigation methods |
+| Simulation speed | [`ui_widgets/speed_buttons.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/speed_buttons.gd) | `IVSpeedManager.change_speed`, `increment_speed`, `decrement_speed` |
+| Pause | [`ui_widgets/pause_button.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/pause_button.gd) | `IVStateManager.set_user_paused` |
+| Time | [`ui_widgets/time_setter.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/time_setter.gd) | `IVTimekeeper.set_time_from_date_clock_elements` / related |
+| Camera zoom | [`ui_widgets/focal_length_control.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/focal_length_control.gd) | `IVCamera.set_focal_length` (and `set_field_of_view`) |
+| Camera tracking | [`ui_widgets/track_ckbxs.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/track_ckbxs.gd) | `IVCamera` move with a tracking flag, through the widget's value interface |
+| Camera keys (held) | [`program/camera_handler.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/program/camera_handler.gd) (`IVCameraHandler`, the keys' handler) | `IVCameraHandler.nudge_camera`, a key's move by an angle or a share of the distance, through the same camera input |
 | Camera (low-level) | — (no GUI widget hand-supplies a `view_position`) | `IVCameraHandler.move_to` / `move_to_by_name` — **below the view layer, a marked exception** |
-| Hide all HUDs | `ui_widgets/hide_huds_button.gd` (`IVHideHUDsButton`) | `IVBodyHUDsState.set_huds_hidden` |
-| HUD visibility by class | `ui_widgets/huds_checkbox.gd` (`IVHUDsCheckBox`) | `IVBodyHUDsState` `set_name_visibility` / `set_symbol_visibility` / `set_orbit_visibility`; `IVSBGHUDsState` `set_visible_symbols_groups` / `set_visible_orbits_groups` |
+| Hide all HUDs | [`ui_widgets/hide_huds_button.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/hide_huds_button.gd) (`IVHideHUDsButton`) | `IVBodyHUDsState.set_huds_hidden` |
+| HUD visibility by class | [`ui_widgets/huds_checkbox.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/huds_checkbox.gd) (`IVHUDsCheckBox`) | `IVBodyHUDsState` `set_name_visibility` / `set_symbol_visibility` / `set_orbit_visibility`; `IVSBGHUDsState` `set_visible_symbols_groups` / `set_visible_orbits_groups` |
 | HUD visibility, bulk or raw | — (the checkboxes set one class or group) | `IVBodyHUDsState` `set_all_orbits_visibility` / `set_orbit_visible_flags`; `IVSBGHUDsState.change_symbols_visibility` — **beside the widget layer, a marked exception** |
-| Show / hide GUI | `ui_widgets/hide_gui_button.gd`, `show_gui_button.gd` | `IVShowHideUI.show_hide_gui` |
-| User settings | `ui/options_popup.gd` (`IVOptionsPopup`) | `IVSettingsManager.change_setting`; `cache_now` on Confirm |
-| Save / load (Save plugin) | `gui/quicksave_button.gd`, `quickload_button.gd`, `save_dialog.gd`, `load_dialog.gd` | `IVSave.quicksave`, `quickload`, `save_file`, `load_file` |
+| Show / hide GUI | [`ui_widgets/hide_gui_button.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/hide_gui_button.gd), [`show_gui_button.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui_widgets/show_gui_button.gd) | `IVShowHideUI.show_hide_gui` |
+| User settings | [`ui/options_popup.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/ui/options_popup.gd) (`IVOptionsPopup`) | `IVSettingsManager.change_setting`; `cache_now` on Confirm |
+| Save / load ([Save plugin](https://github.com/ivoyager/ivoyager_save)) | [`gui/quicksave_button.gd`](https://github.com/ivoyager/ivoyager_save/blob/master/gui/quicksave_button.gd), [`quickload_button.gd`](https://github.com/ivoyager/ivoyager_save/blob/master/gui/quickload_button.gd), [`save_dialog.gd`](https://github.com/ivoyager/ivoyager_save/blob/master/gui/save_dialog.gd), [`load_dialog.gd`](https://github.com/ivoyager/ivoyager_save/blob/master/gui/load_dialog.gd) | `IVSave.quicksave`, `quickload`, `save_file`, `load_file` |
 
 A class that adds a write-side member should add a row here and declare it at the widget level.
 
@@ -739,8 +741,10 @@ Constants are prefixed `AUTOMATION_`; methods carry `automation` after Godot's v
 
 A subclass can't redeclare a parent's constant, so, as with `PERSIST_PROPERTIES2`, it adds `AUTOMATION_METHODS2`, `AUTOMATION_USER_PROPERTIES2` and so on (any numeric suffix); the Assistant unions every level. A subclass may withdraw an inherited member by overriding `is_automation_available()`.
 
+Core's [`program/timekeeper.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/program/timekeeper.gd), abbreviated:
+
 ```gdscript
-# timekeeper.gd
+# timekeeper.gd (IVTimekeeper)
 const AUTOMATION_USER_METHODS: Array[StringName] = [
 	&"set_time_from_date_clock_elements", # the time setter widget's entry point
 	&"set_operating_system_time_sync",
@@ -811,7 +815,7 @@ An export ships scripts as binary tokens, without comments. `IVAssistantExportPl
 
 ### 11.6 Lifecycle
 
-The server's last project knowledge is when to listen and when to stop. One autoload declares it:
+The server's last project knowledge is when to listen and when to stop. One autoload declares it, as Core's [`singletons/state_manager.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/singletons/state_manager.gd) does:
 
 ```gdscript
 # state_manager.gd (IVStateManager)

@@ -31,7 +31,7 @@ import math
 import sys
 import time
 
-from assistant_test import DEFAULT_PORT, AssistantClient, AssistantError, GodotLauncher
+from assistant_client import DEFAULT_PORT, AssistantClient, AssistantError, GodotLauncher
 from godot_executable import find_godot_executable
 
 EPOCH_JD = 2451545.0  # J2000
