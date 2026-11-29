@@ -30,9 +30,6 @@ extends EditorPlugin
 ## either config, disable and re-enable the plugin for changes to take effect.
 ## [IVAssistantExportPlugin] adds declared members' doc comments to exports.
 
-## Plugins that must be enabled before this one.
-const REQUIRED_PLUGINS: Array[String] = ["ivoyager_core"]
-
 var _config: ConfigFile # with overrides
 var _autoloads: Dictionary[String, String] = {}
 var _export_plugin: IVAssistantExportPlugin
@@ -41,20 +38,9 @@ var _export_plugin: IVAssistantExportPlugin
 
 func _enter_tree() -> void:
 	# A command-line export runs as the editor's first file scan ends, before the
-	# waits below are over.
+	# wait below is over.
 	_export_plugin = IVAssistantExportPlugin.new()
 	add_export_plugin(_export_plugin)
-
-	# Wait for required plugins...
-	await get_tree().process_frame
-	var wait_counter := 0
-	while !_is_required_plugins_enabled():
-		wait_counter += 1
-		if wait_counter == 10:
-			push_error("Enable required plugins before ivoyager_assistant: " + str(REQUIRED_PLUGINS))
-			push_error("After enabling plugins above, you MUST disable & re-enable ivoyager_assistant!")
-			return
-		await get_tree().process_frame
 
 	IVAssistantPluginUtils.print_plugin_name_and_version(
 			"ivoyager_assistant", " - https://ivoyager.dev")
@@ -75,13 +61,6 @@ func _exit_tree() -> void:
 		remove_export_plugin(_export_plugin)
 		_export_plugin = null
 	_config = null
-
-
-func _is_required_plugins_enabled() -> bool:
-	for plugin in REQUIRED_PLUGINS:
-		if !EditorInterface.is_plugin_enabled(plugin):
-			return false
-	return true
 
 
 func _add_autoloads() -> void:

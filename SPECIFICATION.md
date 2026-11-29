@@ -13,11 +13,13 @@ Goal 2 divides the work three ways:
 
 - **The model** is never part of the plugin. It is a remote service, a local server the user runs, or a server the project ships beside the app.
 - **The plugin** provides the plumbing: connections to models and a setup wizard, the conversation loop that runs the model's tool calls through the declarations, and a chat box.
-- **The project** provides the assistant's personality, the tools it offers, which connections to offer, and the chat box's style and place. The Planetarium puts it in a panel at the bottom center.
+- **The project** provides the assistant's personality, the tools it offers, which connections to offer, and the chat box's style and place. The [Planetarium](https://github.com/ivoyager/planetarium), the working example, names its assistant Galileo and puts it in a panel at the bottom center.
 
 Goal 2 is under way (`CODING_PLAN.md` Phase 5): `IVAssistant` reaches the app in process in any build (§2.1), a project gives it instructions and tool sets (§12), and the user connects it to a model in a setup wizard (§12.4) and talks with it in a chat box (§12.5). MCP, speech and a model shipped with an app are still to come.
 
 The plugin knows Godot, not the project. A project's classes declare what a client may read and call (§11), and the Assistant discovers and dispatches those declarations; so a change in Core or in a project needs no change here.
+
+Examples throughout name the classes of I, Voyager's Core plugin, [ivoyager_core](https://github.com/ivoyager/ivoyager_core), whose declarations are the templates a project follows, and the [Planetarium](https://github.com/ivoyager/planetarium), the first project with a user's assistant. Links go to their `master` branches.
 
 ## 2. Architecture
 
@@ -347,7 +349,7 @@ Project a 3D position to a window pixel through the active `Camera3D`.
 
 `on_screen` is `true` only when `behind_camera` is `false` and the pixel is inside the viewport rect.
 
-**Hover identification.** What the user sees under the mouse is `IVMouseTargetLabel`'s declared `text` and `visible` (§4.1), whatever identifies it — tests written against the label stay valid when the identifier underneath is replaced. A workflow: frame the target (`IVViewManager.set_table_view`, or `IVCameraHandler.move_to_by_name`); make its HUD visible (an orbit line, `IVBodyHUDsState.set_all_orbits_visibility`; an asteroid's points, `IVSBGHUDsState.change_symbols_visibility`); hide the GUI, since a panel over the pixel takes the mouse from the world; project; `warp_mouse`; wait ~250–400 ms (the fragment identifier runs an 8-frame cycle); read `IVMouseTargetLabel.text`; restore what you changed. `tools/assistant_test.py` does all three: a body, an orbit line, an asteroid point.
+**Hover identification.** What the user sees under the mouse is `IVMouseTargetLabel`'s declared `text` and `visible` (§4.1), whatever identifies it — tests written against the label stay valid when the identifier underneath is replaced. A workflow: frame the target (`IVViewManager.set_table_view`, or `IVCameraHandler.move_to_by_name`); make its HUD visible (an orbit line, `IVBodyHUDsState.set_all_orbits_visibility`; an asteroid's points, `IVSBGHUDsState.change_symbols_visibility`); hide the GUI, since a panel over the pixel takes the mouse from the world; project; `warp_mouse`; wait ~250–400 ms (the fragment identifier runs an 8-frame cycle); read `IVMouseTargetLabel.text`; restore what you changed. Core's [`tools/core_test.py`](https://github.com/ivoyager/ivoyager_core/blob/master/tools/core_test.py) does all three: a body, an orbit line, an asteroid point.
 
 #### `list_actions`
 The project's input actions, the user's keyboard surface, with the events bound to each. Godot's own `ui_*` actions are left out.
@@ -365,7 +367,7 @@ Emulates a user hotkey press. Injects the action's `InputEventKey` into Godot's 
 
 **Result:** `{"ok": true, "action": "toggle_pause"}`
 
-Note: camera movement actions (e.g. `camera_up`) are designed for sustained key holds; an instant press and release has negligible effect. `toggle_all_huds` is a toggle, so what it leaves on screen depends on whether the HUDs were already hidden; `IVBodyHUDsState.set_huds_hidden` is deterministic.
+Note: camera movement actions (e.g. `camera_up`) are designed for sustained key holds; an instant press and release has negligible effect. Core's `IVCameraHandler.nudge_camera` makes their moves by an angle. `toggle_all_huds` is a toggle, so what it leaves on screen depends on whether the HUDs were already hidden; `IVBodyHUDsState.set_huds_hidden` is deterministic.
 
 ### 4.6 GUI Inspection
 
@@ -478,7 +480,7 @@ Protocol 5 removed the suites that bound to Core classes, which predated §11, a
 
 ## 5. Dependencies
 
-The server, `IVAssistantAutomation` and the built-in tools depend on Godot alone. They find the project's objects through the convention of §11 and never name a project class; the last Core knowledge, the lifecycle signals, is read from `IVStateManager`'s own `AUTOMATION_LIFECYCLE` declaration (§11.6).
+The server, `IVAssistant`, `IVAssistantAutomation` and the built-in tools depend on Godot alone. They find the project's objects through the convention of §11 and never name a project class; the last Core knowledge, the lifecycle signals, is read from `IVStateManager`'s own `AUTOMATION_LIFECYCLE` declaration (§11.6). The editor plugin requires no other plugin. A project that includes the Assistant and another plugin connects them itself, as the Planetarium makes `IVAssistant.show_api_commands` a user setting of Core's `IVSettingsManager` (§7.3).
 
 ## 6. Threading and Safety
 
@@ -508,7 +510,9 @@ context_file=""
 enabled=false
 assistant_name=""
 instructions_file=""
-translations=["res://addons/ivoyager_assistant/text/assistant_text.en.translation"]
+feedback_url="https://github.com/orgs/ivoyager/discussions"
+show_api_commands=false
+translations=["res://addons/ivoyager_assistant/text/assistant_text.en.translation", "res://addons/ivoyager_assistant/text/assistant_text.de.translation"]
 providers=["ollama", "lm_studio", "llama_server", "gemini", "groq", "openrouter", "anthropic", "openai", "poe"]
 preset_provider=""
 small_model_tool_set="full"
@@ -558,9 +562,8 @@ The `[assistant]` section configures the user's assistant:
 - `assistant_name` — Display name for the assistant persona (default: empty, uses project name from ProjectSettings). `get_project_info` reports it too.
 - `instructions_file` — Path to a text file (`res://`) of the model's instructions, the assistant's personality (§12.1) (default: empty).
 - `feedback_url` — Where the setup wizard's experimental notice asks users to send feedback (default: the I, Voyager discussions; empty for no link).
-- `show_api_commands` — Whether a chat box shows the tools the assistant calls (default: false).
-- `show_api_commands_setting` — Whether the user may change that: in an I, Voyager Core project, `IVAssistant` registers user setting `show_api_commands` with `IVSettingsManager`, defaulting to `show_api_commands`, which the project may show as an option (default: true). False holds `show_api_commands` for every user.
-- `translations` — The translations of the plugin's text (`text/assistant_text.csv`: the chat box, the setup wizard, the providers' notes and the messages they show) that `IVAssistant` adds while enabled (default: English). Godot adds a project's own translations first, and the first added wins, so a project gives one of the plugin's text keys new words in a translation of its own.
+- `show_api_commands` — Whether a chat box shows the tools the assistant calls, the starting value of `IVAssistant.show_api_commands` (default: false). A project that lets the user choose sets that property from a setting of its own: the Planetarium's [`preinitializer.gd`](https://github.com/ivoyager/planetarium/blob/master/planetarium/preinitializer.gd) adds it to Core's options.
+- `translations` — The translations of the plugin's text (`text/assistant_text.csv`: the chat box, the setup wizard, the providers' notes and the messages they show) that `IVAssistant` adds while enabled (default: English and German). Godot adds a project's own translations first, and the first added wins, so a project gives one of the plugin's text keys new words in a translation of its own.
 - `providers` — The model providers the setup wizard offers, in order, each an `[assistant_provider_<id>]` section (§12.4).
 - `preset_provider` — A provider every user gets, which hides the setup wizard (default: empty).
 - `small_model_tool_set`, `large_model_tool_set` — The tool set a new connection gets, by its provider's `small_models` (§12.4) (default: `full`).
@@ -582,7 +585,7 @@ Two command-line user arguments (after Godot's `--` separator) override these pe
 
 Each instance needs its own port. A second instance on a port already taken logs `failed to listen on port` and stays unreachable, while a client connecting to that port reaches the first instance; `instance_id` is how a client can tell.
 
-`GodotLauncher` in `tools/assistant_test.py` passes both: its `port` defaults to 29071, and `port=0` picks a free one (read back as `launcher.port`). After connecting, `check_instance()` verifies the echo. Its launched Godot also dies with the Python process that started it, even one killed outright (Windows), so an aborted script leaves no instance holding a port. And it is held to one logical processor of each core (Windows), since Windows can otherwise put the busy threads of instances run at once two to a core, each running slower than it would alone; `one_per_core=False` leaves it where the OS puts it.
+`GodotLauncher` in `tools/assistant_client.py` passes both: its `port` defaults to 29071, and `port=0` picks a free one (read back as `launcher.port`). After connecting, `check_instance()` verifies the echo. Its launched Godot also dies with the Python process that started it, even one killed outright (Windows), so an aborted script leaves no instance holding a port.
 
 ### 7.4 Project-supplied readiness predicate
 
@@ -626,9 +629,9 @@ Projects can customize the assistant's identity via config (§7.3):
 - `instructions_file` — The user's assistant's instructions: its personality and how to use the project's tools (§12.1)
 - `context_file` (under `[assistant_server]`) — Notes for a test client: probes, screenshots, what to restore after a test
 
-## 9. Generic Test Sequence
+## 9. Testing
 
-This section describes how to launch, connect, and run the generic tests that the Assistant plugin provides. These tests verify basic simulation functionality and work across I, Voyager projects with the plugin enabled.
+A test client launches the project, connects, and works through `describe`, `get`, `call` and the widgets. Core's test runners are working examples: [`tools/core_test.py`](https://github.com/ivoyager/ivoyager_core/blob/master/tools/core_test.py), which exercises state, controls, widgets, mouse hover and a save/load cycle, and [`tools/orbit_accuracy_test.py`](https://github.com/ivoyager/ivoyager_core/blob/master/tools/orbit_accuracy_test.py), which checks body positions against JPL Horizons. Each module docstring is its specification.
 
 ### 9.1 Launch
 
@@ -644,73 +647,43 @@ Portable Godot executables are in the parent directory of the project (`../`). U
 
 Connect via TCP to `127.0.0.1:29071`, or the port passed with `--assistant-port`. The server starts listening on the lifecycle "initialized" signal, which may take a few seconds after launch. Retry the connection with a short delay (e.g., 2 seconds) if refused.
 
-### 9.3 Test Steps
+### 9.3 Python client
 
-Execute these steps in order:
+`tools/assistant_client.py` is a client and launcher for a project's own test scripts. It needs only the protocol and Python 3's standard library.
 
-1. **Discover:** Call `get_project_info` (protocol version 4 or later) and `describe`.
-2. **Start the simulation:** If `IVCoreSettings.wait_for_start` is `true` and `IVStateManager.started` is `false`, call `IVStateManager.start`. Then poll `get_project_info` until `ready`, and `describe` again: bodies and their widgets exist now.
-3. **Verify state:** `get` `IVStateManager.started`, `IVGlobal.date`, `SelectionManager.selection`, `IVCamera.target`, and confirm reasonable values.
-4. **Exercise controls:** Find planets among `describe`'s `IVBody` instances by their flags; `SelectionManager.select_by_name` `"PLANET_MARS"`, checking the selection's body (`get_body_name`), since a project may select a body as something that stands for it; `CameraHandler.move_to_by_name` `"PLANET_EARTH"`; pause and unpause through `IVStateManager.set_user_paused` (one batch); `SpeedManager.change_speed`.
-   - **Widgets:** operate `IVPauseButton` and `IVSpeedButtons` and confirm the state they change.
-   - **Mouse hover** (if the game renders): identify a body, an orbit line and an asteroid point under the mouse, as in §4.5.
-5. **Save/load cycle** (if the project declares the Save plugin's `IVSave`): `call` `IVSave.quicksave`, then poll `get` `IVSave.is_saving` until it is `false`. `call` `IVSave.quickload`, then poll until `IVSave.is_loading` is `false` and `IVStateManager.started` is `true`.
-6. **Quit:** Call `quit` with `{"force": true}` to shut down without a confirmation dialog.
+- `AssistantClient` sends requests (`call()`) and batches (`batch()`), with helpers `describe()`, `get()` and `invoke()` (a `call`) that return the result and raise `AssistantError` on an error response.
+- `GodotLauncher` starts a project on a port (`port=0` picks a free one), and `check_instance()` confirms a client reached it (§7.3). The launched Godot does not outlive the script, even one killed outright (Windows). `shutdown_and_report()` collects Godot's output at quit and lists any object or resource leaks in `leaks`.
 
-### 9.3.1 Automated Test Runner
+```python
+import sys
+sys.path.insert(0, "addons/ivoyager_assistant/tools")
+from assistant_client import AssistantClient, GodotLauncher
+from godot_executable import find_godot_executable
 
-The file `tools/assistant_test.py` implements the full test sequence above as an automated Python script. It requires Python 3 (stdlib only, no dependencies). Usage:
-
+launcher = GodotLauncher(find_godot_executable("."), ".", port=0)
+launcher.start()
+client = AssistantClient(port=launcher.port)
+client.connect()
+launcher.check_instance(client)
+context = client.describe(widgets=False)
+client.call("quit", {"force": True})
+client.close()
+launcher.shutdown_and_report()
 ```
-python tools/assistant_test.py                  # game already running on port 29071
-python tools/assistant_test.py --port 29072     # game already running on another port
-python tools/assistant_test.py --launch         # start Godot automatically, then test
-python tools/assistant_test.py --launch --headless  # no rendering; skips the hover test
-python tools/assistant_test.py --skip-save      # skip the save/load cycle
-python tools/assistant_test.py --skip-hover     # skip the mouse-hover test
-```
-
-`--project` names the project directory (default: the current directory) and `--host` the server host. `--launch` runs the build `tools/godot_executable.py` chooses for the project (§9.1), or the one `--godot` names, and starts it on a free port (unless `--port` is given), so several runs can go at once. The launched Godot does not outlive the script, even if the script is killed, and is held to one logical processor of each core (Windows). It also reports any object or resource leaks Godot prints at quit, and fails the run if there are any.
-
-The script skips a step whose object or member the project doesn't declare. Exit code is 0 on success, 1 on failure. Its `AssistantClient` has `describe()`, `get()`, `invoke()` (a `call`) and `batch()` helpers, raising `AssistantError` on an error response, for client scripts of a project's own.
-
-`tools/orbit_accuracy_test.py` uses the same client and launcher to check body positions against JPL Horizons reference vectors; its module docstring is its specification.
 
 ### 9.4 Key Notes
 
 - **Readiness:** `ready` in `get_project_info` says the readiness gate is open. Declared members answer whatever exists, so before the start a body simply isn't found yet.
 - **Unavailable is not missing:** code 5 means the member exists but its class says it can't be used now; code 1, that the class doesn't declare it.
-- **Async save/load:** `IVSave.quicksave` and `quickload` answer before they finish. Poll `IVSave.is_saving` and `is_loading` for completion. During load, objects freed and rebuilt drop out of `describe` until the new ones exist.
 - **Per-frame processing:** Requests are processed once per frame (~60 Hz). A batch runs within one frame, so its calls see each other's effects but no frame renders between them; pass `redraw` to a `screenshot` that follows a change in the same batch.
-- **Persisted state:** HUD visibility and views persist across sessions, and a project may restore them at startup, so a test sets the state it depends on explicitly and restores what it changed. `IVSettingsManager.change_setting` writes the settings file unless `suppress_caching` is `true`.
+- **Persisted state:** a project may restore state from an earlier session (in Core, HUD visibility, views and settings), so a test sets the state it depends on explicitly and restores what it changed.
+- **Quit:** end with `quit` and `{"force": true}`, which shuts down through the project's own quit and so reveals leaks in Godot's output.
 
-## 10. Core surface classes (layering principle)
+## 10. The widget level (layering principle)
 
 A class declares, for an automated action, **the same entry point its GUI widget calls, at the same abstraction level.** When a control exists in the GUI, the declared method is the one the widget's handler calls — not a lower-level primitive. This keeps an automated action and a user's button click semantically identical and on the same code path, which serves both goals in §1: faithful testing, and an assistant whose actions are the user's own. (Operating the widget itself, §4.3, is the same path by construction.)
 
-Declaring a member below that surface is a deliberate, marked exception, and its doc comment says so. There are two in Core:
-
-- `IVCameraHandler.move_to` / `move_to_by_name` bypass the view layer and take a perspective-distance `view_position`. Camera framing should normally go through `IVViewManager.set_table_view`, exactly what the GUI view buttons do.
-- The bulk HUD setters (`IVBodyHUDsState.set_all_orbits_visibility`, `set_orbit_visible_flags`; `IVSBGHUDsState.change_symbols_visibility`) set visibility by raw flags or through a lower setter, which no GUI widget does. The per-class setters are the widget-level path.
-
-| Control group | GUI widget script | Declared Core member |
-|---|---|---|
-| Apply named view | `ui_widgets/view_button.gd` (`IVViewButton`) | `IVViewManager.set_table_view` (default views); `IVViewManager.set_view` (user/cached) |
-| Select / navigate body | `ui_widgets/nav_button.gd`, `selection_buttons.gd` | `IVSelectionManager.select_by_name` / navigation methods |
-| Simulation speed | `ui_widgets/speed_buttons.gd` | `IVSpeedManager.change_speed`, `increment_speed`, `decrement_speed` |
-| Pause | `ui_widgets/pause_button.gd` | `IVStateManager.set_user_paused` |
-| Time | `ui_widgets/time_setter.gd` | `IVTimekeeper.set_time_from_date_clock_elements` / related |
-| Camera zoom | `ui_widgets/focal_length_control.gd` | `IVCamera.set_focal_length` (and `set_field_of_view`) |
-| Camera tracking | `ui_widgets/track_ckbxs.gd` | `IVCamera` move with a tracking flag, through the widget's value interface |
-| Camera (low-level) | — (no GUI widget hand-supplies a `view_position`) | `IVCameraHandler.move_to` / `move_to_by_name` — **below the view layer, a marked exception** |
-| Hide all HUDs | `ui_widgets/hide_huds_button.gd` (`IVHideHUDsButton`) | `IVBodyHUDsState.set_huds_hidden` |
-| HUD visibility by class | `ui_widgets/huds_checkbox.gd` (`IVHUDsCheckBox`) | `IVBodyHUDsState` `set_name_visibility` / `set_symbol_visibility` / `set_orbit_visibility`; `IVSBGHUDsState` `set_visible_symbols_groups` / `set_visible_orbits_groups` |
-| HUD visibility, bulk or raw | — (the checkboxes set one class or group) | `IVBodyHUDsState` `set_all_orbits_visibility` / `set_orbit_visible_flags`; `IVSBGHUDsState.change_symbols_visibility` — **beside the widget layer, a marked exception** |
-| Show / hide GUI | `ui_widgets/hide_gui_button.gd`, `show_gui_button.gd` | `IVShowHideUI.show_hide_gui` |
-| User settings | `ui/options_popup.gd` (`IVOptionsPopup`) | `IVSettingsManager.change_setting`; `cache_now` on Confirm |
-| Save / load (Save plugin) | `gui/quicksave_button.gd`, `quickload_button.gd`, `save_dialog.gd`, `load_dialog.gd` | `IVSave.quicksave`, `quickload`, `save_file`, `load_file` |
-
-A class that adds a write-side member should add a row here and declare it at the widget level.
+Declaring a member below that surface is a deliberate, marked exception, and its doc comment says so. [Core's README](https://github.com/ivoyager/ivoyager_core#automation) lists each of its GUI controls with the member it declares, and its two marked exceptions: `IVCameraHandler.move_to`, which bypasses the view layer, and the bulk HUD setters.
 
 **The user's members.** A user's assistant may call a widget-level entry point, and read what a user sees (the selection, the date, a body's radius, a view's state), so a class marks those as the user's in `AUTOMATION_USER_METHODS` and `AUTOMATION_USER_PROPERTIES` (§11.1). A marked exception never is, nor is a test probe, nor a raw internal a widget doesn't show (`IVCamera.view_position`, `IVStateManager.building_system`). A write method no widget calls, such as `IVTimekeeper.set_time`, stays the test client's, as do the bulk HUD setters above.
 
@@ -733,8 +706,10 @@ Constants are prefixed `AUTOMATION_`; methods carry `automation` after Godot's v
 
 A subclass can't redeclare a parent's constant, so, as with `PERSIST_PROPERTIES2`, it adds `AUTOMATION_METHODS2`, `AUTOMATION_USER_PROPERTIES2` and so on (any numeric suffix); the Assistant unions every level. A subclass may withdraw an inherited member by overriding `is_automation_available()`.
 
+Core's [`program/timekeeper.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/program/timekeeper.gd), abbreviated:
+
 ```gdscript
-# timekeeper.gd
+# timekeeper.gd (IVTimekeeper)
 const AUTOMATION_USER_METHODS: Array[StringName] = [
 	&"set_time_from_date_clock_elements", # the time setter widget's entry point
 	&"set_operating_system_time_sync",
@@ -805,7 +780,7 @@ An export ships scripts as binary tokens, without comments. `IVAssistantExportPl
 
 ### 11.6 Lifecycle
 
-The server's last project knowledge is when to listen and when to stop. One autoload declares it:
+The server's last project knowledge is when to listen and when to stop. One autoload declares it, as Core's [`singletons/state_manager.gd`](https://github.com/ivoyager/ivoyager_core/blob/master/singletons/state_manager.gd) does:
 
 ```gdscript
 # state_manager.gd (IVStateManager)
@@ -872,7 +847,7 @@ Delivered through a viewport, `ui_accept` meets `_input()` handlers before the f
 
 ### 12.2 Tool sets
 
-A project names its tool sets under `[assistant_tool_sets]`, since what serves a model depends on its size: a large remote model takes the whole user's surface through `describe` (about 20K tokens in the Planetarium) and works through `get` and `call`, while a small local model chooses well among 10 to 20 tools, each with its own arguments. Which set a connection uses is the connection's choice.
+A project names its tool sets under `[assistant_tool_sets]`, since what serves a model depends on its size: a large remote model takes the whole user's surface through `describe` (about 20K tokens in the [Planetarium](https://github.com/ivoyager/planetarium)) and works through `get` and `call`, while a small local model chooses well among 10 to 20 tools, each with its own arguments. Which set a connection uses is the connection's choice.
 
 ```ini
 [assistant_tool_sets]
@@ -893,7 +868,7 @@ An entry is either:
 
 ### 12.3 What a project offers
 
-The user's members of Core's classes serve every project: selection, views, time, speed, HUDs, settings, widgets. Two of them are written to be read by an assistant and a screen reader alike, in the user's language: `IVSelectionData.get_body_data(body_name)`, a body's data as the GUI's data panel shows it, selected or not; and `IVViewManager.get_view_description()`, what the user sees now (the selection, the camera, the bodies in view, the date, time and speed). Core declares what its GUI does and shows; a tool that only an assistant needs is the project's, a class declaring user methods like any other (§7.2). The Planetarium's `BodyFinder.find_bodies` turns the words a user says ("Ganymede") into the body key the other tools take (`"MOON_GANYMEDE"`), and its `ExternalLinks.open_link` opens a page the GUI links to, as a click does; Core's `IVWikiManager.open_page` opens a body's Wikipedia page.
+The user's members of Core's classes serve every project: selection, views, time, speed, HUDs, settings, widgets. Two of them are written to be read by an assistant and a screen reader alike, in the user's language: `IVSelectionData.get_body_data(body_name)`, a body's data as the GUI's data panel shows it, selected or not; and `IVViewManager.get_view_description()`, what the user sees where the camera comes to rest, so a move begun in the same frame counts (the selection, where the camera is and looks, the horizon, where each body in view lies and how it is lit, the Sun, the date, time and speed), which `IVViewManager.get_view_framing()` returns as data, and from which `IVViewManager.set_view_framing()` composes a view: where bodies and the target's horizon fall, the camera's distance and place, the light, with what the view doesn't meet. `IVCameraHandler.nudge_camera` makes a camera key's move by an angle or a share of the distance: a step the user can see, where one press of the key barely moves the camera. `IVExposureManager.set_exposure` exposes for a body that auto exposure lets blow out, or brightens or darkens the view by stops, as the GUI's exposure control does by hand. Core declares what its GUI does and shows; a tool that only an assistant needs is the project's, a class declaring user methods like any other (§7.2). The Planetarium's [`BodyFinder.find_bodies`](https://github.com/ivoyager/planetarium/blob/master/planetarium/ai/body_finder.gd) turns the words a user says ("Ganymede") into the body key the other tools take (`"MOON_GANYMEDE"`), and its [`ExternalLinks.open_link`](https://github.com/ivoyager/planetarium/blob/master/planetarium/ai/external_links.gd) opens a page the GUI links to, as a click does; Core's `IVWikiManager.open_page` opens a body's Wikipedia page.
 
 ### 12.4 Connections and the setup wizard
 
@@ -925,7 +900,7 @@ With `simple_schemas`, `adapt_parameters()` simplifies the tool definitions for 
 
 **The test.** `IVAssistant.test_connection(connection)` sends the instructions and the connection's tool set with one more tool, `confirm_connection`, and asks the model to call it with a greeting. That confirms the key, the model, that the provider takes the tool definitions and that the model calls tools. It returns `{"ok": bool, "message": String}`: a greeting; or a model that called another tool (ok, but it may follow instructions poorly); or one that answered in text, or failed, with why.
 
-**The wizard.** `IVAssistant.open_setup_wizard()` opens an `IVAssistantSetupWizard`, a popup that stays open while the user works elsewhere, as when getting a key. The user picks a provider; the wizard asks the local servers for their models (in a web build only the one picked, since the browser may ask the user's permission to reach the computer's own servers), or lists a service's once a key is given; and "Test and connect" saves a connection only once the test confirms it. It says where the key is kept, and that the assistant is experimental, linking `feedback_url`. A project places its entry point: the Planetarium adds a button to Core's options popup (`IVOptionsPopup.add_button()`).
+**The wizard.** `IVAssistant.open_setup_wizard()` opens an `IVAssistantSetupWizard`, a popup that stays open while the user works elsewhere, as when getting a key. The user picks a provider; the wizard asks the local servers for their models (in a web build only the one picked, since the browser may ask the user's permission to reach the computer's own servers), or lists a service's once a key is given; and "Test and connect" saves a connection only once the test confirms it. It says where the key is kept, and that the assistant is experimental, linking `feedback_url`. A project places its entry point: the Planetarium's [`preinitializer.gd`](https://github.com/ivoyager/planetarium/blob/master/planetarium/preinitializer.gd) adds a button to Core's options popup (`IVOptionsPopup.add_button()`).
 
 **The web.** `HTTPRequest` runs on the browser's `fetch`, so a service must allow calls from a page (CORS). As of October 2026 the plugin's services do, Anthropic with the `anthropic-dangerous-direct-browser-access` header, which the adapter sends in a web build. A page can reach a local server only with the browser's permission (Chrome's and Firefox's local network access prompts) and the server's: Ollama needs `OLLAMA_ORIGINS` set to the page's origin, LM Studio its Enable CORS setting.
 
@@ -937,4 +912,4 @@ Signals report each turn, whatever the user's words came from: `turn_started(tex
 
 **The prompt cache.** Each request sends the instructions, then the tool definitions, then the conversation, and extends the last request unchanged: the tool set is built once per conversation, and the instructions hold nothing that changes. A provider's cache then holds the prefix, and a request pays in full only for what is new (§12.4 for Anthropic's).
 
-**The chat box.** `IVAssistantChatBox` is a widget a project places, usually in a panel of its own, and styles with its theme; `user_color`, `note_color` and `error_color` give what a theme has no entry for, and `width_in_font_sizes` and `transcript_lines` its size. It shows the conversation: the connection, the user's words, the tools called while `IVAssistant.show_api_commands` is true (those already shown follow it when it changes), each reply with the Markdown a model may write taken out, and why a turn stopped. Unsent words go back in its text field. Send becomes Stop during a turn, and New starts the conversation over. With no connection, it offers the setup wizard if the project has one, with a project's `setup_note` and its setup button styled by `setup_button_type_variation`; with `offer_dismiss`, the user may dismiss the offer, and "Don't show again" declines it (`decline_setup()`), for the project to hide the chat box on `setup_dismissed`. Its text field takes focus when it is shown and lets it go on `ui_cancel`, so the app's keys work again. Each reply is an accessibility live region, which a screen reader reads as it arrives; with `speak_replies`, the system's text-to-speech speaks it too, if the project setting `audio/general/text_to_speech` is on. The user's assistant can't see or operate it (`IVAssistantWidgets.PRIVATE_GROUP`). The Planetarium puts it in a panel at the bottom center. Until Galileo is connected, the panel's button is there to offer setup, unless the user declined it; dismissing it hides the panel and its button, and connecting or disconnecting shows them. Its Options section "AI Guide" holds the setup button and the setting `show_api_commands` ("Show API Commands"), each where it exists, and is hidden where neither does, as when the assistant is enabled for the developer's test client alone.
+**The chat box.** `IVAssistantChatBox` is a widget a project places, usually in a panel of its own, and styles with its theme; `user_color`, `note_color` and `error_color` give what a theme has no entry for, and `width_in_font_sizes` and `transcript_lines` its size. It shows the conversation: the connection, the user's words, the tools called while `IVAssistant.show_api_commands` is true (those already shown follow it when it changes), each reply with the Markdown a model may write taken out, and why a turn stopped. Unsent words go back in its text field. Send becomes Stop during a turn, and New starts the conversation over. With no connection, it offers the setup wizard if the project has one, with a project's `setup_note` and its setup button styled by `setup_button_type_variation`; with `offer_dismiss`, the user may dismiss the offer, and "Don't show again" declines it (`decline_setup()`), for the project to hide the chat box on `setup_dismissed`. Its text field takes focus when it is shown and lets it go on `ui_cancel`, so the app's keys work again. Each reply is an accessibility live region, which a screen reader reads as it arrives; with `speak_replies`, the system's text-to-speech speaks it too, if the project setting `audio/general/text_to_speech` is on. The user's assistant can't see or operate it (`IVAssistantWidgets.PRIVATE_GROUP`). The Planetarium puts it in a panel at the bottom center, whose button offers setup until Galileo is connected ([`gui/galileo_button.gd`](https://github.com/ivoyager/planetarium/blob/master/planetarium/gui/galileo_button.gd)).
