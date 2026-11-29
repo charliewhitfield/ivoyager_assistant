@@ -37,6 +37,7 @@ Under development using Godot 4.7.2.
 ### Fixed
 * The test runner's `--launch` ran a hard-coded Godot executable unless given `--godot`; launching scripts now run the newest build of the project's Godot major, chosen by new `tools/godot_executable.py`, which refuses rather than open the project with another major.
 * An editor start could print `Unrecognized UID` and `Failed to create an autoload` errors: the editor plugin re-added its autoload while the editor's first file scan had emptied the UID database. It now waits for the scan to end.
+* The submodule no longer shows as modified after a Godot import where git's `core.autocrlf` is on: `.gitattributes` now keeps text files at LF line endings, as the other I, Voyager plugins do.
 
 
 ## [v0.0.4] - 2026-10-15
