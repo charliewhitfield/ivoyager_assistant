@@ -38,9 +38,6 @@ extends Node
 signal show_api_commands_changed(is_shown: bool)
 
 const ERR_NOT_ALLOWED := 5
-## The user's setting for [member show_api_commands], in an I, Voyager Core
-## project's IVSettingsManager.
-const API_COMMANDS_SETTING := &"show_api_commands"
 ## The tool a connection test asks the model to call, beside its tool set's.
 const TEST_TOOL := {
 	"name": "confirm_connection",
@@ -65,14 +62,13 @@ var instructions := ""
 var connections: IVAssistantConnections
 ## The user's conversation with the assistant; null while disabled.
 var conversation: IVAssistantConversation
-## Whether a chat box shows the tools the assistant calls: the project's
-## [code]show_api_commands[/code], or with [code]show_api_commands_setting[/code]
-## in an I, Voyager Core project, the user's setting [constant API_COMMANDS_SETTING],
-## which the project may show as an option. Read only.
-var show_api_commands := false
+## Whether a chat box shows the tools the assistant calls ("API commands").
+## Starts as [code]show_api_commands[/code] in the config; a project that offers
+## the choice as a user setting sets it from that setting.
+var show_api_commands := false:
+	set = set_show_api_commands
 
 var _dispatcher: IVAssistantDispatcher # null while disabled
-var _settings_manager: Node # IVSettingsManager, while it holds the user's setting
 var _tool_set_entries: Dictionary[String, Array] = {}
 var _feedback_url := ""
 var _setup_wizard: IVAssistantSetupWizard
@@ -107,13 +103,18 @@ func _ready() -> void:
 	conversation = IVAssistantConversation.new(connections, instructions, get_tool_set,
 			assistant_name)
 	show_api_commands = config.get_value("assistant", "show_api_commands", false)
-	if config.get_value("assistant", "show_api_commands_setting", true):
-		_add_api_commands_setting.call_deferred()
 
 
 ## Whether the project enables the assistant.
 func is_enabled() -> bool:
 	return _dispatcher != null
+
+
+func set_show_api_commands(is_shown: bool) -> void:
+	if is_shown == show_api_commands:
+		return
+	show_api_commands = is_shown
+	show_api_commands_changed.emit(is_shown)
 
 
 ## The names of the tool sets the project offers, under
@@ -207,28 +208,3 @@ func request(method: String, params := {}) -> Variant:
 	_dispatcher.release()
 	return result
 
-
-# The plugin names no Core class, so it finds IVSettingsManager by its autoload
-# name, which may come after this one. Core reads the settings cache, and a
-# project's preinitializer asks has_setting(), only after its init_delay frames,
-# so a default set at the end of the first frame is in time.
-func _add_api_commands_setting() -> void:
-	_settings_manager = get_node_or_null(^"/root/IVSettingsManager")
-	if !_settings_manager:
-		return
-	_settings_manager.call(&"set_default", API_COMMANDS_SETTING, show_api_commands)
-	_settings_manager.connect(&"initialized", _read_api_commands_setting)
-	_settings_manager.connect(&"changed", _on_setting_changed)
-
-
-func _read_api_commands_setting() -> void:
-	var is_shown: bool = _settings_manager.call(&"get_setting", API_COMMANDS_SETTING)
-	if is_shown == show_api_commands:
-		return
-	show_api_commands = is_shown
-	show_api_commands_changed.emit(is_shown)
-
-
-func _on_setting_changed(setting: StringName, _value: Variant) -> void:
-	if setting == API_COMMANDS_SETTING:
-		_read_api_commands_setting()

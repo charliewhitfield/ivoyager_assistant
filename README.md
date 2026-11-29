@@ -42,20 +42,20 @@ In a debug build, the server listens for newline-delimited JSON-RPC on `127.0.0.
 {"id": 1, "method": "call", "params": {"object": "SelectionManager", "method": "select_by_name", "args": {"name": "PLANET_MARS"}}}
 ```
 
-`tools/` holds a shell client (`assistant_client.sh`), a Python client and Godot launcher for a project's own test scripts (`assistant_client.py`), and test runners for I, Voyager projects (`assistant_test.py`, `orbit_accuracy_test.py`). To run several instances at once, give each its own port: `-- --assistant-port=<port>`.
+`tools/` holds a shell client (`assistant_client.sh`), a Python client and Godot launcher for a project's own test scripts (`assistant_client.py`), and `godot_executable.py`, which picks the Godot build for a project. Core's [test runners](https://github.com/ivoyager/ivoyager_core/tree/master/tools) are working examples. To run several instances at once, give each its own port: `-- --assistant-port=<port>`.
 
 ## The user's assistant
 
 A user talks with an AI of their choosing, which operates the app through the same declarations. It works in any build, release and web included. The model is never part of the plugin: the user connects one in a setup wizard, either a local server (Ollama, LM Studio, llama.cpp) or a service with their own key (Anthropic, OpenAI, Gemini, Groq, OpenRouter, Poe, ...).
 
-To offer it, under `[assistant]` in your override config:
+To offer it:
 
-- set `enabled=true`
-- give `instructions_file`, the assistant's personality
+- in your override config, set `[assistant] enabled=true` and give `instructions_file`, the assistant's personality
 - name tool sets under `[assistant_tool_sets]`: a short list for a small model, `describe`/`get`/`call` for a large one
 - place an `IVAssistantChatBox` in your GUI, and a button that calls `IVAssistant.open_setup_wizard()`
+- optionally, offer `IVAssistant.show_api_commands` (show the tools the assistant calls) as a user setting
 
-The plugin's text is translated into English and German. The I, Voyager Planetarium's assistant, Galileo, is a working example.
+The plugin's text is translated into English and German. The [I, Voyager Planetarium](https://github.com/ivoyager/planetarium)'s assistant, Galileo, is a working example: see its [`ivoyager_override.cfg`](https://github.com/ivoyager/planetarium/blob/master/ivoyager_override.cfg) and [`preinitializer.gd`](https://github.com/ivoyager/planetarium/blob/master/planetarium/preinitializer.gd).
 
 Still to come: MCP, speech, and a model shipped with an app.
 

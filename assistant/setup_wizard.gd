@@ -138,7 +138,7 @@ func open() -> void:
 
 
 func _build() -> void:
-	# A theme's popup panel may be see-through, as the Planetarium's is.
+	# A project's theme may give popup panels a see-through background.
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color.BLACK
 	panel_style.set_content_margin_all(8.0)
