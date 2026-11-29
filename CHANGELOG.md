@@ -5,7 +5,7 @@ This file documents changes to [ivoyager_assistant](https://github.com/ivoyager/
 File format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 
-## [v0.0.5] - UNRELEASED
+## [v0.2.3] - UNRELEASED
 
 Under development using Godot 4.7.2.
 

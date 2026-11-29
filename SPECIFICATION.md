@@ -478,7 +478,9 @@ Protocol 5 removed the suites that bound to Core classes, which predated §11, a
 
 ## 5. Dependencies
 
-The server, `IVAssistantAutomation` and the built-in tools depend on Godot alone. They find the project's objects through the convention of §11 and never name a project class; the last Core knowledge, the lifecycle signals, is read from `IVStateManager`'s own `AUTOMATION_LIFECYCLE` declaration (§11.6).
+The server, `IVAssistant`, `IVAssistantAutomation` and the built-in tools depend on Godot alone. They find the project's objects through the convention of §11 and never name a project class; the last Core knowledge, the lifecycle signals, is read from `IVStateManager`'s own `AUTOMATION_LIFECYCLE` declaration (§11.6). `IVAssistant` adds its user setting to `IVSettingsManager` where that autoload exists (§7.3), finding it by name.
+
+The editor plugin is the exception: it lists `ivoyager_core` in `REQUIRED_PLUGINS` and registers no autoloads until that plugin is enabled.
 
 ## 6. Threading and Safety
 
@@ -508,7 +510,10 @@ context_file=""
 enabled=false
 assistant_name=""
 instructions_file=""
-translations=["res://addons/ivoyager_assistant/text/assistant_text.en.translation"]
+feedback_url="https://github.com/orgs/ivoyager/discussions"
+show_api_commands=false
+show_api_commands_setting=true
+translations=["res://addons/ivoyager_assistant/text/assistant_text.en.translation", "res://addons/ivoyager_assistant/text/assistant_text.de.translation"]
 providers=["ollama", "lm_studio", "llama_server", "gemini", "groq", "openrouter", "anthropic", "openai", "poe"]
 preset_provider=""
 small_model_tool_set="full"
@@ -560,7 +565,7 @@ The `[assistant]` section configures the user's assistant:
 - `feedback_url` — Where the setup wizard's experimental notice asks users to send feedback (default: the I, Voyager discussions; empty for no link).
 - `show_api_commands` — Whether a chat box shows the tools the assistant calls (default: false).
 - `show_api_commands_setting` — Whether the user may change that: in an I, Voyager Core project, `IVAssistant` registers user setting `show_api_commands` with `IVSettingsManager`, defaulting to `show_api_commands`, which the project may show as an option (default: true). False holds `show_api_commands` for every user.
-- `translations` — The translations of the plugin's text (`text/assistant_text.csv`: the chat box, the setup wizard, the providers' notes and the messages they show) that `IVAssistant` adds while enabled (default: English). Godot adds a project's own translations first, and the first added wins, so a project gives one of the plugin's text keys new words in a translation of its own.
+- `translations` — The translations of the plugin's text (`text/assistant_text.csv`: the chat box, the setup wizard, the providers' notes and the messages they show) that `IVAssistant` adds while enabled (default: English and German). Godot adds a project's own translations first, and the first added wins, so a project gives one of the plugin's text keys new words in a translation of its own.
 - `providers` — The model providers the setup wizard offers, in order, each an `[assistant_provider_<id>]` section (§12.4).
 - `preset_provider` — A provider every user gets, which hides the setup wizard (default: empty).
 - `small_model_tool_set`, `large_model_tool_set` — The tool set a new connection gets, by its provider's `small_models` (§12.4) (default: `full`).
@@ -601,7 +606,7 @@ The default predicate is trivially `true`, so projects that don't set `ready_pre
 
 ## 8. Cross-Project Compatibility
 
-The plugin is designed as a git submodule usable across any I, Voyager project, and any Godot project that declares automation members. Enable the plugin in Project Settings → Plugins — no project-level config changes are needed.
+The plugin is designed as a git submodule usable across any I, Voyager project, and at runtime any Godot project that declares automation members; its editor plugin, though, requires `ivoyager_core` enabled first (§5). Enable the plugin in Project Settings → Plugins — no project-level config changes are needed.
 
 ### 8.1 Feature Availability
 
