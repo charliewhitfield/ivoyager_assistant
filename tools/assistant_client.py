@@ -134,6 +134,9 @@ class GodotLauncher:
     check_instance() proves a connected client reached that instance and
     not another one holding the port.
 
+    extra_args go to the engine, before --path; user_args go after the "--"
+    separator, where the project reads them with OS.get_cmdline_user_args().
+
     A launched Godot does not outlive the Python process that launched it,
     even when that process is killed outright (Windows).
 
@@ -156,10 +159,11 @@ class GodotLauncher:
     )
 
     def __init__(self, godot, project, leak_markers=None, tail_lines=30,
-                 extra_args=(), port=DEFAULT_PORT):
+                 extra_args=(), port=DEFAULT_PORT, user_args=()):
         self.godot = godot
         self.project = project
         self.extra_args = list(extra_args)
+        self.user_args = list(user_args)
         self.port = port or pick_free_port()
         self.instance_id = uuid.uuid4().hex
         self.leak_markers = tuple(
@@ -175,7 +179,7 @@ class GodotLauncher:
         self._proc = subprocess.Popen(
             [self.godot] + self.extra_args + ["--path", self.project, "--",
              "--assistant-port=%d" % self.port,
-             "--assistant-instance=%s" % self.instance_id],
+             "--assistant-instance=%s" % self.instance_id] + self.user_args,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
