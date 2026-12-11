@@ -207,4 +207,3 @@ func request(method: String, params := {}) -> Variant:
 	var result: Variant = _dispatcher.dispatch(method, params)
 	_dispatcher.release()
 	return result
-
